@@ -1089,6 +1089,59 @@ public static partial class ControllerManager
     {
         // Slot monitor is always running; on resume we simply re-evaluate the target controller.
         PickTargetController();
+
+        if (OS && IDevice.GetCurrent().ResetControllerOnResume)
+            ResetTargetAfterResume();
+    }
+
+    private static int resumeResetPending;
+    private static readonly TimeSpan ResumeResetSettle = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ResumeResetTargetWait = TimeSpan.FromSeconds(10);
+
+    // Once per resume: let USB settle, wait for the target to be picked again, then re-hide it
+    // with a port cycle so the physical pad comes back cloaked in one clean step.
+    private static void ResetTargetAfterResume()
+    {
+        // debounce: a second resume signal while one reset is queued or running is ignored
+        if (Interlocked.Exchange(ref resumeResetPending, 1) == 1)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(ResumeResetSettle);
+
+                IController? controller = GetTarget();
+                DateTime deadline = DateTime.Now + ResumeResetTargetWait;
+                while (controller is null && DateTime.Now < deadline)
+                {
+                    await Task.Delay(250);
+                    controller = GetTarget();
+                }
+
+                if (controller is null || controller.IsVirtual() || !controller.IsPhysical())
+                    return;
+
+                if (!ManagerFactory.settingsManager.GetBoolean("HIDcloakonconnect"))
+                    return;
+
+                // a cycle already in flight does the same job
+                if (PowerCyclers.TryGetValue(controller.GetContainerInstanceId(), out bool isCycling) && isCycling)
+                    return;
+
+                LogManager.LogInformation("Resume: re-hiding {0} with a port cycle", controller.ToString());
+                controller.Hide(true);
+            }
+            catch (Exception ex)
+            {
+                LogManager.LogError("Resume controller reset failed: {0}", ex.Message);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref resumeResetPending, 0);
+            }
+        });
     }
 
     public static void Suspend(bool OS)

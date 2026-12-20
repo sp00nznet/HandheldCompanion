@@ -71,6 +71,9 @@ public class OneXPlayerMiniPro : OneXPlayerMini
         ));
     }
 
+    // the internal Xbox 360 pad (045E:028E) re-enumerates on S3 resume
+    public override bool ResetControllerOnResume => true;
+
     public override string GetGlyph(ButtonFlags button)
     {
         switch (button)

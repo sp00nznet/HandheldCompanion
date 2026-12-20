@@ -737,6 +737,11 @@ public abstract class IDevice
 
     public virtual bool IsSupported => true;
 
+    // Re-hide and power-cycle the physical target controller once after resume from sleep or
+    // hibernate. For devices whose internal USB pad re-enumerates on wake and briefly shows
+    // up uncloaked to Steam and games.
+    public virtual bool ResetControllerOnResume => false;
+
     public Layout DefaultLayout { get; set; } = LayoutTemplate.DefaultLayout.Layout;
 
     public string ManufacturerName = string.Empty;
