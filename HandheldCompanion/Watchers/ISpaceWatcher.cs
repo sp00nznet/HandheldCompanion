@@ -86,6 +86,8 @@ namespace HandheldCompanion.Watchers
                 GamingZone => new ZotacLauncherWatcher(),
                 // OneXPlayer only, AOKZOE devices share the OneXAOKZOE base
                 OneXAOKZOE and not AOKZOEA1 when OneXConsoleWatcher.IsInstalled => new OneXConsoleWatcher(),
+                // older OneXPlayer units (Mini Pro) that still have the 2022 "oxp" app instead
+                OneXAOKZOE and not AOKZOEA1 when LegacyOxpWatcher.IsInstalled => new LegacyOxpWatcher(),
                 _ => null
             };
         }
