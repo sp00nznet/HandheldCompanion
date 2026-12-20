@@ -1,0 +1,7 @@
+<Project>
+  <!-- Lets the legacy .NET Framework 4.8 helper libraries (hidapi.net etc.) build
+       without the .NET Framework Developer Pack installed system-wide. -->
+  <ItemGroup Condition="'$(TargetFrameworkVersion)' == 'v4.8'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
